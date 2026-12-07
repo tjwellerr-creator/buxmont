@@ -4,10 +4,16 @@
    form-to-email service. No account is needed: the very first submission
    sends an activation email to the address below, and once Jimmy clicks
    "Activate Form" in it, every request arrives in his inbox as a table.
+   Until that's done, every submission to FormSubmit fails.
 
    FORMSUBMIT_TO: the address (or, after activation, the random alias
    FormSubmit gives you) that receives the requests. Set it to '' to fall back
-   to opening the visitor's email app with the request filled in. */
+   to opening the visitor's email app with the request filled in.
+
+   If the FormSubmit call fails for any reason (not yet activated, FormSubmit
+   outage, etc.), the visitor's email app is opened with the request
+   pre-filled as a fallback, so a real lead is never silently lost — see the
+   submit handler's .catch() below. */
 (function(){
   var FORMSUBMIT_TO = 'Jimmy@yeshuacm.com';
   var FALLBACK_EMAIL = 'Jimmy@yeshuacm.com';
@@ -138,7 +144,12 @@
         showDone();
       })
       .catch(function(){
-        showStatus('Sorry, your request didn’t go through. Please try again, or call/text 215-939-2519.', true);
+        /* Primary delivery failed (e.g. FormSubmit isn't activated yet, or is
+           down). Don't strand the lead on an error — fall back to opening the
+           visitor's own email app with the request pre-filled, addressed to
+           Jimmy, so the inquiry still reaches him with one more click. */
+        try { window.location.href = mailtoFor(d); } catch(err){}
+        showStatus('We couldn’t send that automatically, so we opened your email app with your request filled in — just press send. If nothing opened, call or text 215-939-2519 or email ' + FALLBACK_EMAIL + ' directly.', true);
       })
       .then(function(){ submitBtn.disabled = false; submitBtn.textContent = submitLabel; });
   });
