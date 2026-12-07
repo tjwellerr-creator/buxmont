@@ -137,18 +137,22 @@
       headers:{ 'Accept':'application/json' },
       body:formSubmitPayload(d)
     })
-      .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(j){ return {ok:res.ok, j:j}; }); })
+      .then(function(res){ return res.json().catch(function(){ return {}; }).then(function(j){ return {ok:res.ok, status:res.status, j:j}; }); })
       .then(function(r){
-        if(!r.ok || String(r.j.success) !== 'true') throw new Error(r.j.message || 'send failed');
+        if(!r.ok || String(r.j.success) !== 'true'){
+          console.error('[estimate-form] FormSubmit rejected the request:', r.status, r.j);
+          throw new Error(r.j.message || 'send failed');
+        }
         form.reset();
         showDone();
       })
-      .catch(function(){
+      .catch(function(err){
         /* Primary delivery failed (e.g. FormSubmit isn't activated yet, or is
            down). Don't strand the lead on an error — fall back to opening the
            visitor's own email app with the request pre-filled, addressed to
            Jimmy, so the inquiry still reaches him with one more click. */
-        try { window.location.href = mailtoFor(d); } catch(err){}
+        console.error('[estimate-form] submission failed, falling back to mailto:', err);
+        try { window.location.href = mailtoFor(d); } catch(err2){}
         showStatus('We couldn’t send that automatically, so we opened your email app with your request filled in — just press send. If nothing opened, call or text 215-939-2519 or email ' + FALLBACK_EMAIL + ' directly.', true);
       })
       .then(function(){ submitBtn.disabled = false; submitBtn.textContent = submitLabel; });
